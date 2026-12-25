@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Гра</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111);font:17px system-ui,sans-serif}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0}#m{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}</style>
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}#e{position:fixed;left:8px;right:8px;bottom:8px;padding:12px;border-radius:12px;background:#b3261e;color:#fff;font-size:15px;-webkit-user-select:text;user-select:text}#m{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}</style>
 <script>var LINK=location.hash</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script></head>
 <body><div id="m">Завантажую…</div>
@@ -22,7 +22,7 @@ function shell(game,app){
  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <style>:root{${vars}}html{background:var(--tg-theme-bg-color);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}body{color:var(--tg-theme-text-color);font-family:system-ui,sans-serif}</style>
-<script>(()=>{const box=()=>{const m=new Map;return{getItem:k=>m.has(k+'')?m.get(k+''):null,setItem:(k,v)=>{m.set(k+'',v+'')},removeItem:k=>{m.delete(k+'')},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}};
+<script>addEventListener('error',e=>parent.postMessage({gameError:String(e.message).slice(0,160)},'*'));(()=>{const box=()=>{const m=new Map;return{getItem:k=>m.has(k+'')?m.get(k+''):null,setItem:(k,v)=>{m.set(k+'',v+'')},removeItem:k=>{m.delete(k+'')},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}};
 for(const k of ['localStorage','sessionStorage'])try{Object.defineProperty(window,k,{value:box(),configurable:true})}catch(e){}
 const H={impactOccurred(){return H},notificationOccurred(){return H},selectionChanged(){return H}},n=()=>{};
 window.TelegramWidget={profile:1,isProfileAtLeast:x=>x<=1,colorScheme:'${app&&app.colorScheme==='dark'?'dark':'light'}',themeParams:{},isActive:true,isPreview:false,isForward:false,chatType:'private',viewer:null,chatData:null,publicData:null,wallet:null,contentSafeAreaInset:{top:0,right:0,bottom:0,left:0,cornerLeft:0,cornerRight:0},HapticFeedback:H,onEvent:n,offEvent:n,ready:n,setResizeAnchor:n,openLink:n,openTelegramLink:n,copyText:n,watchPublicData:n,unwatchPublicData:n,request:()=>Promise.reject(new Error('NOT_ALLOWED'))}})()<\/script>`+game;
@@ -38,6 +38,10 @@ window.TelegramWidget={profile:1,isProfileAtLeast:x=>x<=1,colorScheme:'${app&&ap
   if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,bytes(m[2]),new TextEncoder().encode(m[1])))throw 0;
   const s=new Blob([bytes(m[1])]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.srcdoc=shell(await new Response(s).text(),app);
+  addEventListener('message',e=>{ // гра повідомила про помилку: показуємо, що сказати боту
+   if(e.source!==f.contentWindow||!e.data||typeof e.data.gameError!=='string'||document.getElementById('e'))return;
+   const b=document.createElement('div');b.id='e';b.textContent='🐞 У грі помилка! Скажи боту: «Виправ гру, помилка: '+e.data.gameError.slice(0,160)+'»';b.onclick=()=>b.remove();document.body.append(b);
+  });
   document.body.replaceChildren(f);
  }catch(e){say('Не вдалося відкрити гру. Попроси бота надіслати її ще раз.')}
 })();
