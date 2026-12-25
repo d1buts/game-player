@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://telegram.org; style-src 'unsafe-inline'; img-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Гра</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111);font:17px system-ui,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}#m{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}</style>
+<script>var LINK=location.hash</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script></head>
+<body><div id="m">Завантажую…</div>
+<script>
+// Програвач: гра лежить у самому посиланні (#гра.підпис), на сервер вона не потрапляє.
+// Запускаються лише ігри з підписом бота, у пісочниці без мережі й без доступу до даних Telegram.
+const KEY='BJ/vuPdBJX7SzQ8BfqhCuJ8tV9zbARnLF83iPM5LnhJbf4zMpeC50OQmNv27EhGI990UiaHho7JOcw9ezizIiH0=';
+const say=t=>{document.getElementById('m').textContent=t};
+const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const T=['bg','text','hint','link','button','button_text','secondary_bg','destructive_text'];
+const DEF={bg:'#ffffff',text:'#111111',hint:'#707579',link:'#3390ec',button:'#3390ec',button_text:'#ffffff',secondary_bg:'#f1f1f4',destructive_text:'#e53935'};
+function shell(game,app){
+ const p=app&&app.themeParams||{},hex=/^#[0-9a-f]{6}$/i;
+ const vars=T.map(k=>{const v=p[k+'_color'];return '--tg-theme-'+k.replace(/_/g,'-')+'-color:'+(hex.test(v)?v:DEF[k])}).join(';');
+ return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<style>:root{${vars}}html{background:var(--tg-theme-bg-color);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}body{color:var(--tg-theme-text-color);font-family:system-ui,sans-serif}</style>
+<script>(()=>{const box=()=>{const m=new Map;return{getItem:k=>m.has(k+'')?m.get(k+''):null,setItem:(k,v)=>{m.set(k+'',v+'')},removeItem:k=>{m.delete(k+'')},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}};
+for(const k of ['localStorage','sessionStorage'])try{Object.defineProperty(window,k,{value:box(),configurable:true})}catch(e){}
+const H={impactOccurred(){return H},notificationOccurred(){return H},selectionChanged(){return H}},n=()=>{};
+window.TelegramWidget={profile:1,isProfileAtLeast:x=>x<=1,colorScheme:'${app&&app.colorScheme==='dark'?'dark':'light'}',themeParams:{},isActive:true,isPreview:false,isForward:false,chatType:'private',viewer:null,chatData:null,publicData:null,wallet:null,contentSafeAreaInset:{top:0,right:0,bottom:0,left:0,cornerLeft:0,cornerRight:0},HapticFeedback:H,onEvent:n,offEvent:n,ready:n,setResizeAnchor:n,openLink:n,openTelegramLink:n,copyText:n,watchPublicData:n,unwatchPublicData:n,request:()=>Promise.reject(new Error('NOT_ALLOWED'))}})()<\/script>`+game;
+}
+(async()=>{
+ const app=window.Telegram&&Telegram.WebApp;
+ try{app.ready();app.expand();app.disableVerticalSwipes&&app.disableVerticalSwipes()}catch(e){}
+ const m=/^#([\w-]+)\.([\w-]+)/.exec(LINK);
+ if(!m)return say('Гра відкривається кнопкою з чату з ботом.');
+ if(!window.DecompressionStream)return say('Онови iPhone (потрібна iOS 16.4 або новіша), щоб грати.');
+ try{
+  const key=await crypto.subtle.importKey('raw',bytes(KEY),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,bytes(m[2]),new TextEncoder().encode(m[1])))throw 0;
+  const s=new Blob([bytes(m[1])]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.srcdoc=shell(await new Response(s).text(),app);
+  document.body.replaceChildren(f);
+ }catch(e){say('Не вдалося відкрити гру. Попроси бота надіслати її ще раз.')}
+})();
+</script></body></html>
